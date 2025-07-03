@@ -1,0 +1,33 @@
+
+buildscript {
+    ext {
+        buildToolsVersion = "35.0.0"
+        minSdkVersion = 21
+        compileSdkVersion = 35
+        targetSdkVersion = 35
+        kotlinVersion = "1.9.0" // Updated to avoid conflicts
+        newArchEnabled = false
+        ndkVersion = "25.1.8937393"
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath("com.android.tools.build:gradle:8.0.1")
+        classpath("com.facebook.react:react-native-gradle-plugin")
+        classpath 'com.google.gms:google-services:4.4.0'
+    }
+}
+plugins {
+    id 'org.jetbrains.kotlin.android' version '1.9.0' apply false // Ensure Kotlin is loaded once
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url 'https://maven.google.com' }
+    }
+}
+
