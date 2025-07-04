@@ -3,7 +3,6 @@ import React from 'react';
 import color from '../Assets/colors/colors';
 import { configureLayoutAnimations } from 'react-native-reanimated/lib/typescript/reanimated2/core';
 const BotonComp = props => {
-
   const buttonStyle = [
     styles.loginBtn,
     { ...props.BtnStyle },
@@ -11,7 +10,6 @@ const BotonComp = props => {
       ? { backgroundColor: 'grey' } // Set color to red if isValid is false
       : { backgroundColor: color.defalt }, // Set default color if isValid is true
   ];
-
   return (
     <TouchableOpacity
       style={[styles.loginBtn, {...props.BtnStyle}]}
