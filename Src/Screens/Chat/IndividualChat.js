@@ -444,62 +444,72 @@ fetch("https://theskilledman.com/api/firebase/chat.php", requestOptions)
     const [imageData, setImageData] = useState(null);
     const [imageUrl, setImageUrl] = useState('');
     const [conversationId, setConversationId] = useState('');
-    useEffect(() => {
-      const newConversationId = [userId, providerId].sort().join('_');
-      setConversationId(newConversationId);
-      const querySnapShot = firestore()
-        .collection('chat')
-        .doc(newConversationId)
-        .collection('message')
-        .orderBy('createdAt', 'desc');
-      querySnapShot.onSnapshot(snapShot => {
+   useEffect(() => {
+  const newConversationId = [userId, providerId].sort().join('_');
+  console.log('New conversationId:', newConversationId);
+  setConversationId(newConversationId);
 
-        console.log('allMessages',allMessages);
-        const allMessages = snapShot.docs.map(snap => {
-          return {...snap.data(), createdAt: snap?.data()?.createdAt?.toDate()};
-          // Use toDate() to convert Firestore timestamp to JavaScript Date object
-        });
-       
-        setMessages(allMessages);
-      });
-    }, [userId, providerId, currentprovider]);
+  if (!newConversationId) return;
+
+  const querySnapShot = firestore()
+    .collection('chat')
+    .doc(newConversationId)
+    .collection('message')
+    .orderBy('createdAt', 'desc');
+
+  querySnapShot.onSnapshot(
+    snapShot => {
+      const allMessages = snapShot.docs.map(snap => ({
+        ...snap.data(),
+        createdAt: snap.data()?.createdAt?.toDate(),
+      }));
+      setMessages(allMessages);
+    },
+    error => {
+      console.error('Error in onSnapshot:', error);
+    },
+  );
+}, [userId, providerId, currentprovider]);
+
     const onSend = messageArray => {
-      //console.log('fsfsf');
-      let myMsg = null;
-      if (imageUrl !== '') {
-        const msg = messageArray[0];
-        myMsg = {
-          ...msg,
-          senderId: userId,
-          receiverId: providerId,
-          image: imageUrl,
-        };
-      } else {
-        const msg = messageArray[0];
-        myMsg = {
-          ...msg,
-          senderId: userId,
-          receiverId: providerId,
-          image: '',
-        };
-      }
-      setMessages(previousMessages =>
-        GiftedChat.append(previousMessages, myMsg),
-      );
-      firestore()
-        .collection('chat')
-        .doc(conversationId)
-
-        .collection('message')
-        .add({
-          ...myMsg,
-          createdAt: firestore.FieldValue.serverTimestamp(),
-        });
-      setImageUrl('');
-      setImageData(null);
-      //handleButtonPress();
-      handlechat();
+  let myMsg = null;
+  if (imageUrl !== '') {
+    const msg = messageArray[0];
+    myMsg = {
+      ...msg,
+      senderId: userId,
+      receiverId: providerId,
+      image: imageUrl,
     };
+  } else {
+    const msg = messageArray[0];
+    myMsg = {
+      ...msg,
+      senderId: userId,
+      receiverId: providerId,
+      image: '',
+    };
+  }
+
+  // Instead of using GiftedChat.append, create a new array
+  setMessages(previousMessages => {
+    return [...previousMessages, myMsg]; // Create a new array with the new message
+  });
+
+  firestore()
+    .collection('chat')
+    .doc(conversationId)
+    .collection('message')
+    .add({
+      ...myMsg,
+      createdAt: firestore.FieldValue.serverTimestamp(),
+    });
+
+  setImageUrl('');
+  setImageData(null);
+  handlechat();
+};
+
     const openCamera = async () => {
       const result = await launchCamera({mediaType: 'photo'});
       console.log(result);
