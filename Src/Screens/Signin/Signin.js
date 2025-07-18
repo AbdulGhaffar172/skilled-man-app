@@ -144,7 +144,7 @@ const isPossiblyPhone = text =>
             if (googleUserName && googleUserEmail && googleUserPhoto) {
                 global.Firstname = googleUserName;
                 global.email = googleUserEmail;
-                dispatch(setUserimage(googleUserPhoto));
+                global.profile = googleUserPhoto;
                 console.log('Global Firstname set to:', global.Firstname);
             }
 
@@ -157,64 +157,66 @@ const isPossiblyPhone = text =>
     };
 
     const SigninGoogle = async (userInfo, userRole) => {
-        if (!userInfo || !userInfo.user) {
-            console.error('Error: userInfo or userInfo.user is null or undefined');
-            Alert.alert('Error', 'Could not retrieve user information from Google.');
-            return;
-        }
+    if (!userInfo || !userInfo.user) {
+        Alert.alert('Error', 'Invalid Google user data');
+        return;
+    }
 
-        try {
-            await signinGoogle(userInfo);
+    try {
+        await signinGoogle(userInfo);
 
-            var myHeaders = new Headers();
-            myHeaders.append('Cookie', 'PHPSESSID=gh7fv4e977bp9rldljr4siihlh');
+        const formdata = new FormData();
+        formdata.append('identifier', userInfo.user.email);
+        formdata.append('google_id', userInfo.user.id);
+        formdata.append('google_token', userInfo.user.idToken || '');
+        formdata.append('name', userInfo.user.name);
+        formdata.append('photo', userInfo.user.photo);
+        formdata.append('role', userRole); // 🟢 Use selected role
 
-            var formdata = new FormData();
-            formdata.append('email', userInfo.user.email);
-            formdata.append('google_id', userInfo.user.id);
-            formdata.append('google_token', userInfo.user.idToken || '');
-            formdata.append('name', userInfo.user.name);
-            formdata.append('photo', userInfo.user.photo, '[PROXY]');
-            formdata.append('role', userRole);
+        const response = await fetch(`${BASIC_URL}google_login.php`, {
+            method: 'POST',
+            headers: { Cookie: 'PHPSESSID=...' },
+            body: formdata,
+            redirect: 'follow',
+        });
 
-            var requestOptions = {
-                method: 'POST',
-                headers: myHeaders,
-                body: formdata,
-                redirect: 'follow',
-            };
+        const result = await response.json();
+        console.log('Login result:', result);
 
-            const response = await fetch(`${BASIC_URL}google_login.php`, requestOptions);
-            const result = await response.json();
-            console.log(result, 'result');
+        if (result.success) {
+            const roleToUse = userRole || result.role; // 🟢 Use selected if exists
 
-            if (result.success) {
-                await AsyncStorage.setItem('user', JSON.stringify(result));
-                await AsyncStorage.setItem('role', result.role);
-                dispatch({
-                    type: 'LOGIN',
-                    payload: { user: result, role: result.role },
-                });
+            // Set AsyncStorage
+            await AsyncStorage.setItem('user', JSON.stringify(result));
+            await AsyncStorage.setItem('role', roleToUse.toString());
 
-                global.gid = result.id;
-                global.roleg = result.role;
+            // Dispatch to context
+            dispatch({
+                type: 'LOGIN',
+                payload: { user: result, role: roleToUse },
+            });
 
-                console.log('result.id', global.gid);
-                console.log('resultgooglerole', global.roleg);
+            // Set globals
+            global.gid = result.id;
+            global.roleg = roleToUse;
 
-                if (result.role == 0 || result.role == 1) {
-                    navigation.navigate('Parent');
-                } else {
-                    console.log('Unsupported role:', result.role);
-                }
+            // 🟢 Navigate based on role
+            if (roleToUse === '0') {
+                navigation.navigate('Parent'); // ProviderTabs will be loaded
+            } else if (roleToUse === '1') {
+                navigation.navigate('Parent'); // UserTabs will be loaded
             } else {
-                Alert.alert('Google Sign-In Error', result.message || 'Login was not successful.');
+                Alert.alert('Unsupported role received');
             }
-        } catch (error) {
-            Alert.alert('Error', `This email is already registered: ${error.message}`);
-            console.error('Error processing Google login:', error);
+        } else {
+            Alert.alert('Login Failed', result.message || 'Unknown error');
         }
-    };
+    } catch (error) {
+        console.error('Google Sign-In Error:', error);
+        Alert.alert('Error', `Login failed: ${error.message}`);
+    }
+};
+
 
    const handleSignIn = async values => {
   const token = await getToken();
