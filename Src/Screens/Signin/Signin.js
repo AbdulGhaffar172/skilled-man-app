@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigation } from '@react-navigation/native';
+import auth from '@react-native-firebase/auth';
 import {
     StyleSheet,
     Text,
@@ -156,22 +157,27 @@ const isPossiblyPhone = text =>
         // The user initiated a sign-in, and we've processed it.
     };
 
-    const SigninGoogle = async (userInfo, userRole) => {
-    if (!userInfo || !userInfo.user) {
-        Alert.alert('Error', 'Invalid Google user data');
-        return;
-    }
-
+const SigninGoogle = async (userInfo, role) => {
     try {
-        await signinGoogle(userInfo);
+        // 1️⃣ Get Google ID Token
+        const { idToken } = await GoogleSignin.getTokens();
 
+        // 2️⃣ Create Firebase Credential & Sign In
+        const googleCredential = auth.GoogleAuthProvider.credential(idToken);
+        const userCredential = await auth().signInWithCredential(googleCredential);
+
+        const firebaseUid = userCredential.user.uid;
+        global.firebaseUid = firebaseUid;
+        console.log('✅ Logged into Firebase with UID:', firebaseUid);
+
+        // 3️⃣ Backend API Call
         const formdata = new FormData();
         formdata.append('identifier', userInfo.user.email);
         formdata.append('google_id', userInfo.user.id);
-        formdata.append('google_token', userInfo.user.idToken || '');
+        formdata.append('google_token', idToken);
         formdata.append('name', userInfo.user.name);
         formdata.append('photo', userInfo.user.photo);
-        formdata.append('role', userRole); // 🟢 Use selected role
+        formdata.append('role', role);
 
         const response = await fetch(`${BASIC_URL}google_login.php`, {
             method: 'POST',
@@ -181,39 +187,25 @@ const isPossiblyPhone = text =>
         });
 
         const result = await response.json();
-        console.log('Login result:', result);
+        console.log('🔵 Backend Login Result:', result);
 
         if (result.success) {
-            const roleToUse = userRole || result.role; // 🟢 Use selected if exists
-
-            // Set AsyncStorage
             await AsyncStorage.setItem('user', JSON.stringify(result));
-            await AsyncStorage.setItem('role', roleToUse.toString());
+            await AsyncStorage.setItem('role', role);
+            await AsyncStorage.setItem('global.firebaseUid', global.firebaseUid)
 
-            // Dispatch to context
-            dispatch({
-                type: 'LOGIN',
-                payload: { user: result, role: roleToUse },
-            });
+            dispatch({ type: 'LOGIN', payload: { user: result, role } });
 
-            // Set globals
-            global.gid = result.id;
-            global.roleg = roleToUse;
+            // Optional redundancy, safe
+            global.firebaseUid = firebaseUid;
 
-            // 🟢 Navigate based on role
-            if (roleToUse === '0') {
-                navigation.navigate('Parent'); // ProviderTabs will be loaded
-            } else if (roleToUse === '1') {
-                navigation.navigate('Parent'); // UserTabs will be loaded
-            } else {
-                Alert.alert('Unsupported role received');
-            }
+            navigation.navigate('Parent');
         } else {
             Alert.alert('Login Failed', result.message || 'Unknown error');
         }
     } catch (error) {
-        console.error('Google Sign-In Error:', error);
-        Alert.alert('Error', `Login failed: ${error.message}`);
+        console.error('❌ Google Sign-In Error:', error);
+        Alert.alert('Firebase Error', error.message);
     }
 };
 
