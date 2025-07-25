@@ -8,7 +8,6 @@ import {useAuth} from '../context/AuthProvider';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {useNavigation} from '@react-navigation/native';
 
-
 import {
   GoogleSignin,
   statusCodes,
@@ -22,10 +21,19 @@ const CstmDrar = () => {
     await AsyncStorage.removeItem('user');
     await AsyncStorage.removeItem('role');
     dispatch({type: 'LOGOUT'});
+    signOutGoogle();
     //navigation.closeDrawer();
     navigation.navigate('Signin'); 
   };
-
+const signOutGoogle = async () => {
+  try {
+    await GoogleSignin.revokeAccess();
+    await GoogleSignin.signOut();
+    console.log('🧹 Signed out and access revoked');
+  } catch (error) {
+    console.error('❌ Sign-out error', error);
+  }
+};
   //const [userInfo, setUserInfo] = useState(null);
   // const _signOut = async () => {
   //   try {

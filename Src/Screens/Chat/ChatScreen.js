@@ -275,8 +275,6 @@ const ChatScreen = props => {
               showProfile={() => {
                 navigation.navigate('IndividualChat', {currentuser: item});
                 //navigation.navigate('ConversationScreen', {currentuser: item});
-
-
               }}
               profile={item.image}
               cardTitle={item.name}

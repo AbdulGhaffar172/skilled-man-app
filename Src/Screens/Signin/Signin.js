@@ -158,55 +158,87 @@ const isPossiblyPhone = text =>
     };
 
 const SigninGoogle = async (userInfo, role) => {
+  try {
+    const token = await getToken(); // 🔸 Get device token
+    const { idToken } = await GoogleSignin.getTokens();
+    const { name, email, id, photo } = userInfo.user;
+
+    // ✅ Prepare form data
+    const formdata = new FormData();
+    formdata.append('identifier', email);
+    formdata.append('google_id', id);
+    formdata.append('google_token', idToken);
+    formdata.append('name', name);
+    formdata.append('photo', photo);
+    formdata.append('role', role); // '0' = provider, '1' = user
+    formdata.append('password', 'googleuser');
+    formdata.append('token', token);
+
+    const response = await fetch(`${BASIC_URL}google_login.php`, {
+      method: 'POST',
+      body: formdata,
+    });
+
+    const rawText = await response.text();
+    console.log('📦 Raw server response:', rawText);
+
+    let result;
     try {
-        // 1️⃣ Get Google ID Token
-        const { idToken } = await GoogleSignin.getTokens();
+      result = rawText ? JSON.parse(rawText) : {};
+    } catch (err) {
+      console.error('❌ JSON Parse Error:', err);
+      Alert.alert('Server Error', 'Invalid response from server.');
 
-        // 2️⃣ Create Firebase Credential & Sign In
-        const googleCredential = auth.GoogleAuthProvider.credential(idToken);
-        const userCredential = await auth().signInWithCredential(googleCredential);
-
-        const firebaseUid = userCredential.user.uid;
-        global.firebaseUid = firebaseUid;
-        console.log('✅ Logged into Firebase with UID:', firebaseUid);
-
-        // 3️⃣ Backend API Call
-        const formdata = new FormData();
-        formdata.append('identifier', userInfo.user.email);
-        formdata.append('google_id', userInfo.user.id);
-        formdata.append('google_token', idToken);
-        formdata.append('name', userInfo.user.name);
-        formdata.append('photo', userInfo.user.photo);
-        formdata.append('role', role);
-
-        const response = await fetch(`${BASIC_URL}google_login.php`, {
-            method: 'POST',
-            headers: { Cookie: 'PHPSESSID=...' },
-            body: formdata,
-            redirect: 'follow',
-        });
-
-        const result = await response.json();
-        console.log('🔵 Backend Login Result:', result);
-
-        if (result.success) {
-            await AsyncStorage.setItem('user', JSON.stringify(result));
-            await AsyncStorage.setItem('role', role);
-            await AsyncStorage.setItem('global.firebaseUid', global.firebaseUid)
-
-            dispatch({ type: 'LOGIN', payload: { user: result, role } });
-
-            // Optional redundancy, safe
-            global.firebaseUid = firebaseUid;
-
-            navigation.navigate('Parent');
-        } else {
-            Alert.alert('Login Failed', result.message || 'Unknown error');
-        }
-    } catch (error) {
-        console.error('❌ Google Sign-In Error:', error);
-        Alert.alert('Firebase Error', error.message);
+      // 🔁 Force sign-out on bad server response
+      await GoogleSignin.revokeAccess();
+      await GoogleSignin.signOut();
+      return;
     }
+
+    console.log('✅ Backend Login Result:', result);
+
+    if (result.success && (result.role === '0' || result.role === '1')) {
+      // ✅ Valid login
+      await AsyncStorage.setItem('user', JSON.stringify(result));
+      await AsyncStorage.setItem('role', role);
+
+      dispatch({ type: 'LOGIN', payload: { user: result, role } });
+
+      // Set global vars
+      global.email = result.email;
+      global.id = result.id;
+      global.name = result.name;
+      global.phone_number = result.phone_number;
+      global.address = result.address;
+      global.state = result.state;
+      global.whatsapp = result.whatsapp;
+      global.role = result.role;
+      global.working_experience = result.working_experience;
+      global.profile = result.profile;
+
+      navigation.navigate('Parent');
+   } else {
+  Alert.alert('Login Failed', result.error || 'Unknown error');
+
+  // 🔁 Sign out of Google so user can pick a different account next time
+  try {
+    await GoogleSignin.revokeAccess();
+    await GoogleSignin.signOut();
+    console.log('🔁 Google account revoked & signed out after failure.');
+  } catch (signOutError) {
+    console.error('❌ Error signing out of Google:', signOutError);
+  }
+}
+
+
+  } catch (error) {
+    console.error('❌ Google Sign-In Error:', error);
+    Alert.alert('Google Sign-In Error', error.message);
+
+    // 🔁 Also revoke access on unexpected sign-in error
+    await GoogleSignin.revokeAccess();
+    await GoogleSignin.signOut();
+  }
 };
 
 
