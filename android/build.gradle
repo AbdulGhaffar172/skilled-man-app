@@ -3,7 +3,7 @@ buildscript {
     ext {
         buildToolsVersion = "35.0.0"
         minSdkVersion = 21
-        compileSdkVersion = 35
+        compileSdkVersion = 34
         targetSdkVersion = 35
         kotlinVersion = "1.9.0" // Updated to avoid conflicts
         newArchEnabled = false

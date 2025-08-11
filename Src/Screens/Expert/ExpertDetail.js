@@ -52,7 +52,7 @@ const ExprtDetails = props => {
   const [isInboxPressed, setIsInboxPressed] = useState(false);
   const handleNavigate = () => {
     // Navigate to the OtherScreen and pass the map input value as a parameter
-    navigation.navigate('SelectPaymentMethod', {price, fullName, phoneNumber, address, date, provider_id});
+    navigation.navigate('SelectPaymentMethod', {price, fullName, phoneNumber, address, date, provider_id, selectedfile});
     // navigation.navigate('CardDetail', {price});
   };
 
@@ -527,7 +527,7 @@ console.log('Price after FormData append', global?.id);
               <InputBokServices
                 placeholder="Enter Price"
                 placeholderTextColor={color.defalt}
-                icon="registered"
+                icon="naira-sign"
                 keyboardType='numeric'
                 inputstyle={styles.inputContainer}
                 inputIconStyle={styles.inputIconStyle}

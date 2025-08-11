@@ -86,7 +86,8 @@ const OpningCrd = props => {
         {isBalanceVisible ? (
           <>
             {showBalance  ? (
-              <Text style={styles.balanceStyle}>${showBalance}</Text>
+              
+              <Text style={styles.balanceStyle}>₦{showBalance}</Text>
             ) : (
               <Text style={styles.balanceStyle}></Text>
             )}

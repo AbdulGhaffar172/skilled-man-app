@@ -26,7 +26,7 @@ const CrdDetails = props => {
   const navigation = useNavigation();
   const route = useRoute();
   
-  const {price, fullName, date, phoneNumber, address, provider_id} = route.params;
+  const {price, fullName, date, phoneNumber, address, provider_id,selectedfile} = route.params;
 
   const [paymentUrl, setPaymentUrl] = useState('');
   const [modalVisible, setModalVisible] = useState(false);
@@ -61,7 +61,7 @@ const CrdDetails = props => {
       formdata.append('price', price);
       formdata.append('provider_id', provider_id);
       formdata.append('Full_name', fullName);
-     
+      formdata.append('file', selectedfile)
       const requestOptions = {
         method: 'POST',
         body: formdata,

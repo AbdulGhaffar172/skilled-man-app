@@ -83,7 +83,7 @@ const CashinHand = props => {
         {isBalanceVisible ? (
           <>
             {props.price  ? (
-              <Text style={styles.balanceStyle}>${showBalance}</Text>
+              <Text style={styles.balanceStyle}>₦{showBalance}</Text>
             ) : (
               <Text style={styles.balanceStyle}>0</Text>
             )}

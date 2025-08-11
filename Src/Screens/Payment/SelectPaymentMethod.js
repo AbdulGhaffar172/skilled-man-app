@@ -32,6 +32,7 @@ const SlctPaymentMethd = props => {
   const phoneNumber = route.params?.phoneNumber;
   const address = route.params?.address;
   const provider_id = route.params?.provider_id;
+  const selectedfile = route.params?.selectedfile;
   console.log("value u selected", value)
  useEffect(() => {
    
@@ -41,7 +42,8 @@ const SlctPaymentMethd = props => {
    console.log('price changed:', address);
    console.log('price changed:', date);
    console.log('provider_id changed:', provider_id);
- }, [price, fullName, phoneNumber, address, date, provider_id]);
+   console.log('selectedfile', selectedfile)
+ }, [price, fullName, phoneNumber, address, date, provider_id, selectedfile]);
   return (
     <>
       <CstmHeader
@@ -84,7 +86,7 @@ const SlctPaymentMethd = props => {
           /> : <BotonComp
             onPressFunc={() => 
              // handleNavigate();
-              navigation.navigate('CardDetail',{price, fullName, date, phoneNumber, address, provider_id})
+              navigation.navigate('CardDetail',{price, fullName, date, phoneNumber, address, provider_id, selectedfile})
             }
             BtnStyle={styles.BtnStyle}
             btnText="Next"
